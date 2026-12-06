@@ -7,8 +7,6 @@ Scene scene;
 
 static void Init(void)
 {
-    srand(time(NULL));
-
     resourcePool = resourcepool_create();
 
     resourcepool_add_material(&resourcePool, material_emerald());
@@ -29,19 +27,41 @@ static void Init(void)
     scene = scene_create(camera, ambient, maxRayDepth);
 
     Vec3 lightDir = {.x = -1.0f, .y = -1.0f, .z = -1.0f};
-    Light light = {vec3_norm(lightDir), {.r = 0.8f, .g = 0.8f, .b = 0.8f}};
-    scene_add_light(&scene, light);
+    Light light = {.type = LT_DIRECTIONAL,
+                   .exitance = {.r = 0.1f, .g = 0.1f, .b = 0.1f},
+                   .direction = vec3_norm(lightDir)};
+    Light redPointLight = {.type = LT_POINT,
+                           .exitance = {.r = 50.0f, .g = 0.0f, .b = 0.0f},
+                           .position = {.x = 2.0f, .y = 2.0f, .z = 0.0f}};
+    Light bluePointLight = {.type = LT_POINT,
+                            .exitance = {.r = 0.0f, .g = 0.0f, .b = 50.0f},
+                            .position = {.x = -2.0f, .y = 2.0f, .z = 0.0f}};
+    Light yellowPointLight = {.type = LT_POINT,
+                              .exitance = {.r = 25.0f, .g = 25.0f, .b = 0.0f},
+                              .position = {.x = 0.0f, .y = 2.0f, .z = -2.0f}};
 
-    for (int i = 0; i < 49; ++i)
+    scene_add_light(&scene, light);
+    scene_add_light(&scene, redPointLight);
+    scene_add_light(&scene, bluePointLight);
+    scene_add_light(&scene, yellowPointLight);
+
+    float const sphereRadius = 0.5f;
+    float const circleRadius = 1.5f;
+
+    for (int i = 0; i < 6; ++i)
     {
-        Vec3 center = {.x = rand_float(-1.0f, 1.0f), .y = rand_float(-1.0f, 1.0f), .z = rand_float(-1.0f, 1.0f)};
-        float radius = rand_float(0.2f, 0.3f);
-        int const materialIndex = rand_int(0, resourcePool.currentMaterialCount - 1);
-        Sphere sphere = {center, radius, &(resourcePool.materials[materialIndex])};
+        float const angle = 2.0f * M_PIf * i / 6.0f;
+        float const x = circleRadius * cosf(angle);
+        float const z = circleRadius * sinf(angle);
+
+        Sphere const sphere = {.center = {.x = x, .y = sphereRadius, .z = z},
+                               .radius = sphereRadius,
+                               .material = &resourcePool.materials[i]};
+
         scene_add_sphere(&scene, sphere);
     }
 
-    Vec3 center = {.x = 0.0f, .y = -102.0f, .z = 0.0f};
+    Vec3 center = {.x = 0.0f, .y = -100.0f, .z = 0.0f};
     float radius = 100.0f;
     Sphere sphere = {center, radius, &(resourcePool.materials[0])};
     scene_add_sphere(&scene, sphere);

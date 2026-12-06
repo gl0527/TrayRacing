@@ -47,9 +47,15 @@ typedef union Vec3 {
     struct { float _s; Vec2 tu; };
 } Vec3;
 
+typedef enum LightType {
+    LT_DIRECTIONAL,
+    LT_POINT
+} LightType;
+
 typedef struct Light {
-    Vec3 direction;
+    LightType type;
     Vec3 exitance;
+    union { Vec3 position, direction; };
 } Light;
 
 typedef struct Camera {
@@ -508,6 +514,29 @@ void camera_set(Camera *const camera, Vec3 eye, Vec3 lookat, Vec3 up, float fovy
     camera->right = vec3_norm(vec3_cross(camera->forward, up));
     camera->up = vec3_norm(vec3_cross(camera->right, camera->forward));
     camera->tanHalfFovY = tanf(fovy * 0.5f);
+}
+
+static Vec3 light_intensity(Light const *const light, Hit const *const hit)
+{
+    switch(light->type)
+    {
+        case LT_DIRECTIONAL: return light->exitance;
+        case LT_POINT:
+        {
+            Vec3 const to_light = vec3_sub(light->position, hit->position);
+            return vec3_scale(fmaxf(vec3_dot(hit->normal, vec3_norm(to_light)), 0.0f) / vec3_length_sqr(to_light),
+                            light->exitance);
+        }
+    }
+}
+
+static Vec3 light_inverse_direction(Light const *const light, Hit const *const hit)
+{
+    switch(light->type)
+    {
+        case LT_DIRECTIONAL: return vec3_norm(vec3_inv(light->direction));
+        case LT_POINT:       return vec3_norm(vec3_sub(light->position, hit->position));
+    }
 }
 
 static Ray camera_get_ray(Camera const *const camera, uint32_t x, uint32_t y, uint32_t screenWidth, uint32_t screenHeight, float xOffset, float yOffset)
@@ -971,11 +1000,12 @@ static Vec3 scene_raytrace(Scene const *const scene, Ray const *const ray, uint8
         outRadiance = vec3_add(outRadiance, vec3_mul(hit.material->ambient, scene->ambientLight));
         for (uint8_t i = 0, lightCount = scene->currentLightCount; i < lightCount; ++i)
         {
-            Vec3 const toLight = vec3_norm(vec3_inv(scene->lights[i].direction));
+            Vec3 const toLight = light_inverse_direction(&scene->lights[i], &hit);
             Ray const shadowRay = {vec3_add(hit.position, vec3_scale(PRECISION, hit.normal)), toLight};
             if (!scene_shadowcast(scene, &shadowRay))
             {
-                outRadiance = vec3_add(outRadiance, material_shade_phong_blinn(hit.material, hit.normal, viewDir, toLight, scene->lights[i].exitance));
+                Vec3 const intensity = light_intensity(&scene->lights[i], &hit);
+                outRadiance = vec3_add(outRadiance, material_shade_phong_blinn(hit.material, hit.normal, viewDir, toLight, intensity));
             }
         }
     }

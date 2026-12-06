@@ -51,7 +51,7 @@ void onInitialization(void) {
     scene = scene_create(camera, ambient, maxRayDepth);
 
     Vec3 lightDir = {.x = -1.0f, .y = -1.0f, .z = -1.0f};
-    Light light = {vec3_norm(lightDir), {.r = 0.8f, .g = 0.8f, .b = 0.8f}};
+    Light light = {.type = LT_DIRECTIONAL, .exitance = {.r = 0.8f, .g = 0.8f, .b = 0.8f}, .direction = vec3_norm(lightDir)};
     scene_add_light(&scene, light);
 
     for (int i = 0; i < 20; ++i)
