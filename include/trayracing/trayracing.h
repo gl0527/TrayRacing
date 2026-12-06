@@ -524,9 +524,9 @@ static Vec3 light_intensity(Light const *const light, Hit const *const hit)
         case LT_POINT:
         {
             Vec3 const to_light = vec3_sub(light->position, hit->position);
-            return vec3_scale(fmaxf(vec3_dot(hit->normal, vec3_norm(to_light)), 0.0f) / vec3_length_sqr(to_light),
-                            light->exitance);
+            return vec3_scale(1.0f / vec3_length_sqr(to_light), light->exitance);
         }
+        default: return vec3_zero();
     }
 }
 
@@ -536,6 +536,7 @@ static Vec3 light_inverse_direction(Light const *const light, Hit const *const h
     {
         case LT_DIRECTIONAL: return vec3_norm(vec3_inv(light->direction));
         case LT_POINT:       return vec3_norm(vec3_sub(light->position, hit->position));
+        default:             return vec3_zero();
     }
 }
 
