@@ -965,13 +965,28 @@ static Hit scene_raycast(Scene const *const scene, Ray const *const ray)
     return sphere_intersect(&spheres[bestIdx], ray, bestT);
 }
 
-static bool scene_shadowcast(Scene const *const scene, Ray const *const ray)
+static bool scene_shadowcast(Scene const *const scene, Ray const *const ray, Light const *const light)
 {
     Sphere const *const spheres = scene->spheres;
 
     for (uint8_t i = 0, sphereCount = scene->currentSphereCount; i < sphereCount; ++i)
     {
-        if (sphere_intersect_t(&spheres[i], ray) > 0.0f)
+        float const t = sphere_intersect_t(&spheres[i], ray);
+        bool isObjectCloserThanLightSource;
+
+        switch(light->type)
+        {
+            case LT_DIRECTIONAL: isObjectCloserThanLightSource = true; break;
+            case LT_POINT:
+            {
+                Vec3 const p = vec3_add(ray->origin, vec3_scale(t, ray->direction));
+                isObjectCloserThanLightSource = vec3_dist(p, ray->origin) < vec3_dist(light->position, ray->origin);
+                break;
+            }
+            default: isObjectCloserThanLightSource = false;
+        }
+
+        if (t > 0.0f && isObjectCloserThanLightSource)
         {
             return true;
         }
@@ -1003,7 +1018,7 @@ static Vec3 scene_raytrace(Scene const *const scene, Ray const *const ray, uint8
         {
             Vec3 const toLight = light_inverse_direction(&scene->lights[i], &hit);
             Ray const shadowRay = {vec3_add(hit.position, vec3_scale(PRECISION, hit.normal)), toLight};
-            if (!scene_shadowcast(scene, &shadowRay))
+            if (!scene_shadowcast(scene, &shadowRay, &scene->lights[i]))
             {
                 Vec3 const intensity = light_intensity(&scene->lights[i], &hit);
                 outRadiance = vec3_add(outRadiance, material_shade_phong_blinn(hit.material, hit.normal, viewDir, toLight, intensity));
