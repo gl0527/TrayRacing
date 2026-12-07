@@ -55,7 +55,10 @@ typedef enum LightType {
 typedef struct Light {
     LightType type;
     Vec3 exitance;
-    union { Vec3 position, direction; };
+    union {
+        Vec3 position;
+        Vec3 direction;
+    };
 } Light;
 
 typedef struct Camera {
@@ -968,26 +971,23 @@ static Hit scene_raycast(Scene const *const scene, Ray const *const ray)
 static bool scene_shadowcast(Scene const *const scene, Ray const *const ray, Light const *const light)
 {
     Sphere const *const spheres = scene->spheres;
+    LightType lightType = light->type;
+    float const maxDistance = vec3_dist(light->position, ray->origin);
 
     for (uint8_t i = 0, sphereCount = scene->currentSphereCount; i < sphereCount; ++i)
     {
         float const t = sphere_intersect_t(&spheres[i], ray);
-        bool isObjectCloserThanLightSource;
 
-        switch(light->type)
-        {
-            case LT_DIRECTIONAL: isObjectCloserThanLightSource = true; break;
-            case LT_POINT:
-            {
-                Vec3 const p = vec3_add(ray->origin, vec3_scale(t, ray->direction));
-                isObjectCloserThanLightSource = vec3_dist(p, ray->origin) < vec3_dist(light->position, ray->origin);
-                break;
-            }
-            default: isObjectCloserThanLightSource = false;
+        if (t <= 0.0f) {
+            continue;
         }
 
-        if (t > 0.0f && isObjectCloserThanLightSource)
-        {
+        if (lightType == LT_DIRECTIONAL) {
+            return true;
+        }
+
+
+        if (lightType == LT_POINT && t < maxDistance) {
             return true;
         }
     }
