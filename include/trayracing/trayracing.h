@@ -986,7 +986,6 @@ static bool scene_shadowcast(Scene const *const scene, Ray const *const ray, Lig
             return true;
         }
 
-
         if (lightType == LT_POINT && t < maxDistance) {
             return true;
         }
