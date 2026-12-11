@@ -5,6 +5,11 @@
 #include <stdio.h>
 #include <stdbool.h>
 
+#define _USE_MATH_DEFINES
+#include <math.h>
+#include <time.h>
+#include <stdlib.h>
+
 #ifndef TRAYRACING_DECL
 #ifdef TRAYRACING_STATIC
 #define TRAYRACING_DECL static
@@ -214,6 +219,8 @@ TRAYRACING_DECL void line_render(Frame *const frame, Vec2 start, Vec2 end, Vec3 
 
 TRAYRACING_DECL void text_render(Frame *const frame, char const *text, Vec2 position, uint8_t size, Vec3 color);
 
+TRAYRACING_DECL double time_diff_in_sec(struct timespec* start, struct timespec* end);
+
 TRAYRACING_DECL Scene scene_create(Camera cam, Vec3 La, uint8_t maxRayDepth);
 TRAYRACING_DECL void scene_add_sphere(Scene *const scene, Sphere sphere);
 TRAYRACING_DECL void scene_add_light(Scene *const scene, Light light);
@@ -227,10 +234,6 @@ TRAYRACING_DECL void scene_render(Scene const *const scene, Frame *const frame);
 
 #ifdef TRAYRACING_IMPLEMENTATION
 
-#define _USE_MATH_DEFINES
-#include <math.h>
-#include <time.h>
-#include <stdlib.h>
 
 #ifndef PRECISION
 #define PRECISION 1e-4f
@@ -912,6 +915,11 @@ void text_render(Frame *const frame, char const *text, Vec2 position, uint8_t si
     }
 }
 
+double time_diff_in_sec(struct timespec* start, struct timespec* end)
+{
+    return (end->tv_sec - start->tv_sec) + (end->tv_nsec - start->tv_nsec) * 1.0e-9;
+}
+
 Scene scene_create(Camera cam, Vec3 La, uint8_t maxRayDepth)
 {
     Scene scene;
@@ -1078,7 +1086,7 @@ void scene_render(Scene const *const scene, Frame *const frame)
 
     clock_gettime(CLOCK_MONOTONIC, &end);
 
-    frame->frameTimeInSec = (end.tv_sec - start.tv_sec) + (end.tv_nsec - start.tv_nsec) * 1.0e-9;
+    frame->frameTimeInSec = time_diff_in_sec(&start, &end);
 }
 
 #endif // TRAYRACING_IMPLEMENTATION

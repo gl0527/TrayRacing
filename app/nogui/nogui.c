@@ -73,6 +73,27 @@ static void Destroy(void)
 
 static void Update(float dt)
 {
+    static float t = 0.0f;
+
+    t += dt;
+
+    scene.lights[1].position = LITERAL(Vec3){.x = 2.0f * cosf(0.1f * t),
+                                             .y = 2.0f,
+                                             .z = 2.0f * sinf(0.1f * t)};
+    scene.lights[2].position = LITERAL(Vec3){.x = 2.0f * cosf(0.1f * t - M_PIf),
+                                             .y = 2.0f,
+                                             .z = 2.0f * sinf(0.1f * t - M_PIf)};
+    scene.lights[3].position = LITERAL(Vec3){.x = 0.0f,
+                                             .y = sinf(0.2f * t) + 2.0f,
+                                             .z = -2.0f};
+
+    Camera *const cam = &scene.camera;
+
+    Vec3 const lookat = {.x = 0.5f * sinf(0.1f * t), .y = 0.0f, .z = 0.0f};
+    Vec3 const up = {.x = 0.0f, .y = 1.0f, .z = 0.0f};
+    float const fovy = deg2rad(60.0f);
+
+    camera_set(cam, cam->eye, lookat, up, fovy);
 }
 
 static bool Draw(void)
@@ -89,14 +110,21 @@ int main(int argc, char **argv)
 
     int result = EXIT_SUCCESS;
 
+    struct timespec start, end;
+
+    clock_gettime(CLOCK_MONOTONIC, &start);
+
     while(1)
     {
-        Update(0.0f);
+        clock_gettime(CLOCK_MONOTONIC, &end);
+        Update(time_diff_in_sec(&start, &end));
         if (!Draw())
         {
             result = EXIT_FAILURE;
             break;
         }
+
+        start = end;
     }
 
     Destroy();
