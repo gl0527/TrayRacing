@@ -741,12 +741,8 @@ bool frame_save_to_stdout(Frame const *const frame)
         {
             Vec3 const *const pixel = &(frame->data[y * FRAME_WIDTH + x]);
 
-            float const r = clamp(pixel->r, 0.0f, 1.0f);
-            float const g = clamp(pixel->g, 0.0f, 1.0f);
-            float const b = clamp(pixel->b, 0.0f, 1.0f);
-
             // Use the luminosity formula to calculate brightness.
-            float const brightness = 0.299f * r + 0.587f * g + 0.114f * b;
+            float const brightness = 0.299f * pixel->r + 0.587f * pixel->g + 0.114f * pixel->b;
 
             frame_string[index++] = ramp[(uint8_t)(ramp_max_index * brightness)];
         }
@@ -807,9 +803,9 @@ bool frame_save_to_file(Frame const *const frame)
         {
             Vec3 const *const pixel = &(frame->data[y * FRAME_WIDTH + x]);
 
-            uint8_t const r = clamp(pixel->r, 0.0f, 1.0f) * 255;
-            uint8_t const g = clamp(pixel->g, 0.0f, 1.0f) * 255;
-            uint8_t const b = clamp(pixel->b, 0.0f, 1.0f) * 255;
+            uint8_t const r = pixel->r * 255;
+            uint8_t const g = pixel->g * 255;
+            uint8_t const b = pixel->b * 255;
 
             uint8_t data[3] = { r, g, b };
 
@@ -918,6 +914,17 @@ void text_render(Frame *const frame, char const *text, Vec2 position, uint8_t si
 double time_diff_in_sec(struct timespec* start, struct timespec* end)
 {
     return (end->tv_sec - start->tv_sec) + (end->tv_nsec - start->tv_nsec) * 1.0e-9;
+}
+
+static inline float hejl_dawson_tone_mapping(float x)
+{
+    x = fmaxf(0.0f, x - 0.004f);
+    return (x * (6.2f * x + 0.5f)) / (x * (6.2f * x + 1.7f) + 0.06f);
+}
+
+static inline float srgb_to_linear_rgb(float x)
+{
+    return powf(x, 2.2f);
 }
 
 Scene scene_create(Camera cam, Vec3 La, uint8_t maxRayDepth)
@@ -1080,7 +1087,13 @@ void scene_render(Scene const *const scene, Frame *const frame)
                 Ray const ray = camera_get_ray(&(scene->camera), x, y, FRAME_WIDTH, FRAME_HEIGHT, pixelSample->x, pixelSample->y);
                 pixelColor = vec3_add(pixelColor, scene_raytrace(scene, &ray, 0));
             }
-            frame->data[y * FRAME_WIDTH + x] = vec3_scale(normalizingFactor, pixelColor);
+            Vec3 const avgPixelColor = vec3_scale(normalizingFactor, pixelColor);
+            Vec3 const ldrPixelColor = {
+                .r = srgb_to_linear_rgb(hejl_dawson_tone_mapping(avgPixelColor.r)),
+                .g = srgb_to_linear_rgb(hejl_dawson_tone_mapping(avgPixelColor.g)),
+                .b = srgb_to_linear_rgb(hejl_dawson_tone_mapping(avgPixelColor.b)),
+            };
+            frame->data[y * FRAME_WIDTH + x] = ldrPixelColor;
         }
     }
 
