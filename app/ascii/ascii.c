@@ -33,7 +33,7 @@ static void Init(void)
     Vec3 lookat = {.x = 0.0f, .y = 0.0f, .z = 0.0f};
     float fovy = deg2rad(60.0f);
     Vec3 ambient = {.r = 0.7f, .g = 0.7f, .b = 0.8f};
-    Vec3 ambientLrgb = vec3_srgb_to_linear_rgb(ambient);
+    Vec3 ambientLrgb = vec3_srgb_to_linear(ambient);
 
     Camera camera = camera_create(eye, lookat, up, fovy);
     uint8_t const maxRayDepth = 3;
