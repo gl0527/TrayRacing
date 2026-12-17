@@ -202,6 +202,8 @@ TRAYRACING_DECL float vec3_dist(Vec3 a, Vec3 b);
 TRAYRACING_DECL Vec3 vec3_reflect(Vec3 n, Vec3 v);
 TRAYRACING_DECL Vec3 vec3_refract(Vec3 n, Vec3 i, Vec3 refrIdx);
 TRAYRACING_DECL Vec3 vec3_lerp(Vec3 a, Vec3 b, float t);
+TRAYRACING_DECL Vec3 vec3_hejl_dawson_tone_mapping(Vec3 in);
+TRAYRACING_DECL Vec3 vec3_srgb_to_linear_rgb(Vec3 in);
 
 TRAYRACING_DECL Camera camera_create(Vec3 eye, Vec3 lookat, Vec3 up, float fovy);
 TRAYRACING_DECL void camera_set(Camera *const camera, Vec3 eye, Vec3 lookat, Vec3 up, float fovy);
@@ -284,6 +286,17 @@ static inline float deg2rad(float f)
 static inline float rad2deg(float f)
 {
     return f * (180.0f / M_PIf);
+}
+
+static inline float hejl_dawson_tone_mapping(float x)
+{
+    x = fmaxf(0.0f, x - 0.004f);
+    return (x * (6.2f * x + 0.5f)) / (x * (6.2f * x + 1.7f) + 0.06f);
+}
+
+static inline float srgb_to_linear_rgb(float x)
+{
+    return powf(x, 2.2f);
 }
 
 static inline Vec2 vec2_zero(void)
@@ -502,6 +515,24 @@ Vec3 vec3_refract(Vec3 n, Vec3 i, Vec3 refrIdx)
 Vec3 vec3_lerp(Vec3 a, Vec3 b, float t)
 {
     return vec3_add(vec3_scale(1.0f - t, a), vec3_scale(t, b));
+}
+
+Vec3 vec3_hejl_dawson_tone_mapping(Vec3 in)
+{
+    return LITERAL(Vec3) {
+        .r = hejl_dawson_tone_mapping(in.r),
+        .g = hejl_dawson_tone_mapping(in.g),
+        .b = hejl_dawson_tone_mapping(in.b),
+    };
+}
+
+Vec3 vec3_srgb_to_linear_rgb(Vec3 in)
+{
+    return LITERAL(Vec3) {
+        .r = srgb_to_linear_rgb(in.r),
+        .g = srgb_to_linear_rgb(in.g),
+        .b = srgb_to_linear_rgb(in.b),
+    };
 }
 
 Camera camera_create(Vec3 eye, Vec3 lookat, Vec3 up, float fovy)
@@ -916,17 +947,6 @@ double time_diff_in_sec(struct timespec* start, struct timespec* end)
     return (end->tv_sec - start->tv_sec) + (end->tv_nsec - start->tv_nsec) * 1.0e-9;
 }
 
-static inline float hejl_dawson_tone_mapping(float x)
-{
-    x = fmaxf(0.0f, x - 0.004f);
-    return (x * (6.2f * x + 0.5f)) / (x * (6.2f * x + 1.7f) + 0.06f);
-}
-
-static inline float srgb_to_linear_rgb(float x)
-{
-    return powf(x, 2.2f);
-}
-
 Scene scene_create(Camera cam, Vec3 La, uint8_t maxRayDepth)
 {
     Scene scene;
@@ -1088,11 +1108,7 @@ void scene_render(Scene const *const scene, Frame *const frame)
                 pixelColor = vec3_add(pixelColor, scene_raytrace(scene, &ray, 0));
             }
             Vec3 const avgPixelColor = vec3_scale(normalizingFactor, pixelColor);
-            Vec3 const ldrPixelColor = {
-                .r = srgb_to_linear_rgb(hejl_dawson_tone_mapping(avgPixelColor.r)),
-                .g = srgb_to_linear_rgb(hejl_dawson_tone_mapping(avgPixelColor.g)),
-                .b = srgb_to_linear_rgb(hejl_dawson_tone_mapping(avgPixelColor.b)),
-            };
+            Vec3 const ldrPixelColor = vec3_hejl_dawson_tone_mapping(avgPixelColor);
             frame->data[y * FRAME_WIDTH + x] = ldrPixelColor;
         }
     }
