@@ -648,9 +648,9 @@ static Vec3 material_shade_fresnel(Material const *const material, Vec3 normal, 
 
 static Material material_emerald(void)
 {
-    Vec3 const diffuse = {.r = 0.07568f, .g = 0.61424f, .b = 0.07568f};
-    Vec3 const specular = {.r = 0.633f, .g = 0.727811f, .b = 0.633f};
-    Vec3 const ambient = {.r = 0.0215f, .g = 0.1745f, .b = 0.02145f};
+    Vec3 const diffuse = vec3_srgb_to_linear(LITERAL(Vec3){.r = 0.07568f, .g = 0.61424f, .b = 0.07568f});
+    Vec3 const specular = vec3_srgb_to_linear(LITERAL(Vec3){.r = 0.633f, .g = 0.727811f, .b = 0.633f});
+    Vec3 const ambient = vec3_srgb_to_linear(LITERAL(Vec3){.r = 0.0215f, .g = 0.1745f, .b = 0.02145f});
     float const shininess = 76.8f;
 
     return material_create(ambient, diffuse, specular, shininess, vec3_zero(), vec3_zero(), MT_ROUGH);
