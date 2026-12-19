@@ -1,5 +1,7 @@
 ![Trayracing](./asset/logo.png)
 
+https://github.com/user-attachments/assets/5d4c9d5a-abb8-4a04-ae74-3d8b6361ffdc
+
 <video src="https://github.com/user-attachments/assets/5d4c9d5a-abb8-4a04-ae74-3d8b6361ffdc" width="600" controls muted></video>
 
 # TrayRacing
