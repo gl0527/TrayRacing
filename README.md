@@ -1,5 +1,7 @@
 ![Trayracing](./asset/logo.png)
 
+<video src="https://github.com/user-attachments/assets/5d4c9d5a-abb8-4a04-ae74-3d8b6361ffdc" width="600" controls muted></video>
+
 # TrayRacing
 
 TrayRacing is a small, dependency-light ray tracer written in C. It renders scenes made of spheres and directional lights, with rough, reflective, and refractive materials. The project includes a reusable single-header ray-tracing library plus three example applications: terminal ASCII output, PPM image output without a GUI, and a legacy OpenGL/GLUT viewer.
