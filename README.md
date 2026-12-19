@@ -137,64 +137,6 @@ Start the GLUT windowed example with:
 
 The scene and light move continuously. Press the space bar to save the current frame as a PPM image in `screenshot/`.
 
-## Using the library
-
-`trayracing.h` is an amalgamated header. Define `TRAYRACING_IMPLEMENTATION` in exactly one translation unit before including it:
-
-```c
-#define TRAYRACING_IMPLEMENTATION
-#include "trayracing/trayracing.h"
-```
-
-Other translation units should include the header without the implementation define:
-
-```c
-#include "trayracing/trayracing.h"
-```
-
-A minimal scene setup looks like this:
-
-```c
-#define TRAYRACING_IMPLEMENTATION
-#include "trayracing/trayracing.h"
-
-int main(void)
-{
-    ResourcePool resources = resourcepool_create();
-    resourcepool_add_material(&resources, material_emerald());
-
-    Vec3 eye = {.x = 0.0f, .y = 2.0f, .z = 4.0f};
-    Vec3 lookat = {.x = 0.0f, .y = 0.0f, .z = 0.0f};
-    Vec3 up = {.x = 0.0f, .y = 1.0f, .z = 0.0f};
-
-    Camera camera = camera_create(eye, lookat, up, deg2rad(60.0f));
-    Scene scene = scene_create(camera, (Vec3){.r = 0.7f, .g = 0.7f, .b = 0.8f});
-
-    scene_add_light(&scene, (Light){
-        .direction = vec3_norm((Vec3){.x = -1.0f, .y = -1.0f, .z = -1.0f}),
-        .exitance = (Vec3){.r = 0.8f, .g = 0.8f, .b = 0.8f}
-    });
-
-    scene_add_sphere(&scene, (Sphere){
-        .center = (Vec3){.x = 0.0f, .y = 0.0f, .z = 0.0f},
-        .radius = 1.0f,
-        .material = &resources.materials[0]
-    });
-
-    Frame frame;
-    scene_render(&scene, &frame);
-    frame_save_to_file(&frame);
-
-    return 0;
-}
-```
-
-Compile a client with the include directory and the math library. `SCREENSHOTS_FOLDER` must be defined when using `frame_save_to_file`; it is expected to include a trailing slash:
-
-```sh
-gcc -Iinclude example.c -lm -DSCREENSHOTS_FOLDER=\"screenshot/\" -o example
-```
-
 ## Configuration
 
 The following macros can be overridden before including the header:
